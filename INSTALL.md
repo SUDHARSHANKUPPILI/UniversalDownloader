@@ -141,6 +141,16 @@ cd ..
     ```
   Open **`http://localhost:5173`** in your browser (Vite proxies `/api` requests to `http://127.0.0.1:5000`).
 
+### Docker (Alternative)
+
+If you have Docker and Docker Compose installed, you can build and run the full stack in a single container without installing Python, Node.js, or FFmpeg locally:
+
+```bash
+docker compose up -d --build
+```
+
+Open **`http://localhost:5000`** in your browser. Database state (`./data`) and downloaded files (`./downloads`) are persisted on the host via volume mounts.
+
 ---
 
 ## Step 5 — Verify Setup

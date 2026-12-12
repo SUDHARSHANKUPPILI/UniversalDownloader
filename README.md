@@ -92,6 +92,16 @@ UniversalDownloader is a self-hosted web-based media and subtitle downloading ap
   ```
   Open `http://127.0.0.1:5000/`.
 
+### Docker
+
+Run the full application (built frontend + Flask backend + FFmpeg) in a container:
+
+```bash
+docker compose up -d --build
+```
+
+Open `http://localhost:5000` (persists `./data` and `./downloads` via volume mounts).
+
 ---
 
 ## Testing
@@ -188,8 +198,11 @@ UniversalDownloader/
 │   ├── verify_notifications.py      # Download & queue notifications suite
 │   ├── verify_temp_cleanup.py       # Temp directory lifecycle & path safety suite
 │   └── verify_video_quality.py      # Video quality & format resolution suite
+├── .dockerignore                    # Docker build context exclusions
 ├── .gitignore                       # Git ignore rules
 ├── CONTRIBUTING.md                  # Contribution guidelines & dev checks
+├── docker-compose.yml               # Docker Compose service configuration
+├── Dockerfile                       # Multi-stage production container build
 ├── INSTALL.md                       # Step-by-step installation & setup guide
 ├── LICENSE                          # MIT License
 ├── pytest.ini                       # Pytest discovery configuration
