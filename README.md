@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/SUDHARSHANKUPPILI/UniversalDownloader/actions/workflows/ci.yml/badge.svg)](https://github.com/SUDHARSHANKUPPILI/UniversalDownloader/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SUDHARSHANKUPPILI/UniversalDownloader?label=release)](https://github.com/SUDHARSHANKUPPILI/UniversalDownloader/releases/tag/v1.0.3)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![React](https://img.shields.io/badge/React-19%20%2B%20TypeScript-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 
@@ -186,11 +187,14 @@ UniversalDownloader/
 │   ├── verify_temp_cleanup.py       # Temp directory lifecycle & path safety suite
 │   └── verify_video_quality.py      # Video quality & format resolution suite
 ├── .gitignore                       # Git ignore rules
+├── CONTRIBUTING.md                  # Contribution guidelines & dev checks
+├── LICENSE                          # MIT License
 ├── pytest.ini                       # Pytest discovery configuration
+├── README.md                        # Project documentation
 ├── requirements.txt                 # Python dependencies
+├── SECURITY.md                      # Security policy & vulnerability reporting
 ├── start.bat                        # Windows one-click launcher
-├── start.ps1                        # PowerShell startup & environment check script
-└── README.md                        # Project documentation
+└── start.ps1                        # PowerShell startup & environment check script
 ```
 
 ---
@@ -200,3 +204,17 @@ UniversalDownloader/
 * **Missing formats or extractor errors:** Update `yt-dlp` with `python -m pip install --upgrade yt-dlp`.
 * **Audio extraction or subtitle embedding fails:** Confirm `ffmpeg -version` and `ffprobe -version` work on your `PATH`.
 * **Runtime-only directories (Git-ignored):** `data/*.db`, `downloads/`, `temp/`, `frontend/dist/`, and `.edge_test_profile/` are generated at runtime and excluded by `.gitignore`.
+
+---
+
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) for fork/setup instructions, Windows AppLocker guidelines, and the pre-PR test/lint checklist.
+
+## Security
+
+For supported versions and private vulnerability reporting via GitHub Security Advisories, see [SECURITY.md](SECURITY.md).
+
+## License
+
+UniversalDownloader is licensed under the [MIT License](LICENSE).
