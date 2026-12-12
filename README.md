@@ -3,7 +3,7 @@
 **A fast, self-hosted web app for downloading videos, audio, and subtitles from YouTube and 1,000+ sites—powered by `yt-dlp`, FFmpeg, Flask, and React.**
 
 [![CI](https://github.com/SUDHARSHANKUPPILI/UniversalDownloader/actions/workflows/ci.yml/badge.svg)](https://github.com/SUDHARSHANKUPPILI/UniversalDownloader/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/SUDHARSHANKUPPILI/UniversalDownloader?label=release)](https://github.com/SUDHARSHANKUPPILI/UniversalDownloader/releases/tag/v1.0.3)
+[![Release](https://img.shields.io/github/v/release/SUDHARSHANKUPPILI/UniversalDownloader?label=release)](https://github.com/SUDHARSHANKUPPILI/UniversalDownloader/releases/tag/v1.0.4)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Platform: Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D6?logo=windows&logoColor=white)](#-installation-windows--recommended)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](#-installation-docker--1-command)
@@ -72,7 +72,7 @@ cd UniversalDownloader
 docker compose up -d --build
 ```
 
-Then open **`http://localhost:5000`**. Your database (`./data`) and downloaded media (`./downloads`) stay saved on your computer.
+Then open **`http://localhost:5000`** (bound to `127.0.0.1:5000` by default). Your database (`./data`) and downloaded media (`./downloads`) stay saved on your computer.
 
 ---
 
@@ -84,14 +84,14 @@ Looking for Homebrew, `apt`/`dnf`/`pacman`, virtual environment (`.venv`), or tr
 
 ## 🧩 Features & Architecture
 
-* **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, and Lucide icons (`frontend/`).
-* **Backend:** Python Flask REST API (`/api/v1`) with [`DownloadService`](backend/services/download_service.py) coordinating [`QueueManager`](backend/services/queue_manager.py), [`SubtitleService`](backend/services/subtitle_service.py), and [`WorkerPool`](backend/services/worker_pool.py).
-* **Engine & Storage:** AppLocker-safe `python -m yt_dlp`, `FFmpeg`/`FFprobe`, and SQLite (`data/universal_downloader.db`).
+* **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, and Lucide icons (`frontend/`), with the Add Download form pre-filled from saved settings.
+* **Backend:** Python Flask REST API (`/api/v1`) via the [`create_app()`](backend/app.py) factory, with [`DownloadService`](backend/services/download_service.py) coordinating [`QueueManager`](backend/services/queue_manager.py), [`SubtitleService`](backend/services/subtitle_service.py), and [`WorkerPool`](backend/services/worker_pool.py) (up to `MAX_CONCURRENCY = 6`).
+* **Engine, Settings & Security:** AppLocker-safe `python -m yt_dlp`, `FFmpeg`/`FFprobe`, SQLite (`data/universal_downloader.db`), end-to-end settings (`auto_organize`, `duplicate_detection`, `retry_enabled`/`max_retries`, `embed_metadata`/`embed_thumbnail`), and hardened IPv4/IPv6 SSRF validation ([`backend/utils/security.py`](backend/utils/security.py)).
 
 ### Quick Checks
 
 ```powershell
-# Offline backend unit tests
+# Offline backend unit & regression suite (18 pytest tests)
 python -m pytest -k "not e2e" -v
 
 # Frontend lint & production build
