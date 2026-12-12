@@ -56,3 +56,7 @@ Thumbs.db
 # Ad-hoc / diagnostic verification scripts
 verify_fireship_subtitles.py
 verify_regression_xztruk.py
+
+# Release archives and pytest cache
+*.zip
+.pytest_cache/
