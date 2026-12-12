@@ -56,6 +56,8 @@ UniversalDownloader is a self-hosted web-based media and subtitle downloading ap
 
 ### Windows One-Click Launcher
 
+> New to the project? Follow the step-by-step cross-platform setup guide in **[INSTALL.md](INSTALL.md)** (Windows, macOS, and Linux).
+
 * **Double-click** `start.bat` (auto-installs missing packages from `requirements.txt`, builds `frontend/dist/` if needed, starts the server, and opens the browser).
 * **Or run in PowerShell:**
   ```powershell
@@ -188,6 +190,7 @@ UniversalDownloader/
 │   └── verify_video_quality.py      # Video quality & format resolution suite
 ├── .gitignore                       # Git ignore rules
 ├── CONTRIBUTING.md                  # Contribution guidelines & dev checks
+├── INSTALL.md                       # Step-by-step installation & setup guide
 ├── LICENSE                          # MIT License
 ├── pytest.ini                       # Pytest discovery configuration
 ├── README.md                        # Project documentation
