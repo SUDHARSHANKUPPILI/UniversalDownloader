@@ -25,7 +25,20 @@ export default function QueuePage() {
     }
   }
 
-  useEffect(() => { loadData() }, [])
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await api.getQueue()
+        if (!cancelled) setQueue(res.queue)
+      } catch (e) {
+        console.error(e)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     const hasActive = queue.some((q) => q.status === 'downloading' || q.status === 'queued')

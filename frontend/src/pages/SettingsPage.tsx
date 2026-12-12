@@ -137,7 +137,20 @@ export default function SettingsPage() {
     }
   }
 
-  useEffect(() => { loadData() }, [])
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await api.getSettings()
+        if (!cancelled) setSettings(res)
+      } catch (e) {
+        console.error(e)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   const set = (key: keyof Settings, value: string) =>
     setSettings((prev) => prev ? { ...prev, [key]: value } : prev)

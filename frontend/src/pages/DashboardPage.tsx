@@ -31,7 +31,26 @@ export default function DashboardPage() {
     }
   }
 
-  useEffect(() => { loadData() }, [])
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const [statsRes, dlRes] = await Promise.all([
+          api.getStatistics(),
+          api.getDownloads({ per_page: '6', order: 'created_at', direction: 'desc' }),
+        ])
+        if (!cancelled) {
+          setStats(statsRes)
+          setRecentDownloads(dlRes.downloads)
+        }
+      } catch (e) {
+        console.error(e)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   // Smart polling while active downloads exist
   useEffect(() => {

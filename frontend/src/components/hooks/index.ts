@@ -1,2 +1,3 @@
 export { useTheme } from './useTheme'
-export { useNotifications, NotificationProvider } from './useNotifications'
+export { useNotifications } from './useNotifications'
+export { NotificationProvider } from './NotificationProvider'

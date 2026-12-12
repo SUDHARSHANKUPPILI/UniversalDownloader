@@ -48,7 +48,20 @@ export default function DownloadsPage() {
     }
   }
 
-  useEffect(() => { loadData() }, [])
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await api.getDownloads()
+        if (!cancelled) setDownloads(res.downloads)
+      } catch (e) {
+        console.error(e)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   // Smart polling while active downloads exist
   useEffect(() => {

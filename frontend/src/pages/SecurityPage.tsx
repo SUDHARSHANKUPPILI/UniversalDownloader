@@ -37,7 +37,18 @@ export default function SecurityPage() {
   }
 
   useEffect(() => {
-    loadData()
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await api.getSecurityEvents(100)
+        if (!cancelled) setEvents((res as unknown) as SecurityEvent[])
+      } catch (e) {
+        console.error('Failed to load security events', e)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
   }, [])
 
   const criticalCount = events.filter((e) => e.severity === 'critical').length

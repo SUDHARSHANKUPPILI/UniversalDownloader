@@ -13,18 +13,20 @@ export default function HistoryPage() {
   const [history, setHistory] = useState<Download[]>([])
   const [loading, setLoading] = useState(true)
 
-  const loadData = async () => {
-    try {
-      const res = await api.getHistory(50, 0)
-      setHistory(res.history)
-    } catch (e) {
-      console.error(e)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => { loadData() }, [])
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await api.getHistory(50, 0)
+        if (!cancelled) setHistory(res.history)
+      } catch (e) {
+        console.error(e)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
 
   const getStatusIcon = (status: string) => {
     switch (status) {
