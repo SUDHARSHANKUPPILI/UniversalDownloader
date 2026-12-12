@@ -19,39 +19,52 @@ UniversalDownloader is a modern web-based media and subtitle downloading applica
 ```text
 UniversalDownloader/
 ├── backend/
-│   ├── app.py                  # Flask entrypoint & SPA static asset server
-│   ├── config.py               # Application configuration & directory constants
+│   ├── app.py                    # Flask entrypoint & SPA static asset server
+│   ├── config.py                 # Application configuration & directory constants
 │   ├── database/
-│   │   ├── db.py               # SQLite connection management & helpers
-│   │   └── schema.sql          # Database schema (downloads, queue, files, subtitles, settings)
+│   │   ├── db.py                 # SQLite connection management, migrations & helpers
+│   │   └── schema.sql            # Database schema (downloads, queue, files, subtitles, settings)
 │   ├── routes/
-│   │   └── api.py              # REST API blueprint (/api/v1)
+│   │   └── api.py                # REST API blueprint (/api/v1)
 │   ├── services/
-│   │   ├── download_service.py # Download lifecycle, worker pool, queue & temp cleanup
-│   │   ├── process_manager.py  # Subprocess execution & process tree termination
-│   │   └── yt_dlp_service.py   # AppLocker-safe yt-dlp invocation & format options
+│   │   ├── download_service.py   # Download lifecycle coordinator & facade
+│   │   ├── process_manager.py    # Subprocess execution & process tree termination
+│   │   ├── queue_manager.py      # Queue claiming, reordering & state transitions
+│   │   ├── subtitle_service.py   # Subtitle filtering, downloading & FFmpeg embedding
+│   │   ├── worker_pool.py        # Background worker pool & progress parsing
+│   │   └── yt_dlp_service.py     # AppLocker-safe yt-dlp invocation & format options
 │   └── utils/
-│       ├── files.py            # Hashing, MIME detection, safe temp dir resolution & cleanup
-│       └── security.py         # URL validation, SSRF protection, path sanitization
+│       ├── files.py              # Hashing, MIME detection, safe temp dir resolution & cleanup
+│       ├── security.py           # URL validation, SSRF protection, path sanitization
+│       └── template.py           # Customizable filename template rendering & collision handling
 ├── frontend/
-│   ├── src/                    # React components, pages, hooks, and API client
-│   ├── index.html              # HTML entrypoint
-│   ├── package.json            # Frontend dependencies & scripts
-│   ├── tsconfig.json           # TypeScript configuration
-│   └── vite.config.ts          # Vite build configuration
-├── data/                       # Local SQLite database (universal_downloader.db, Git-ignored)
-├── downloads/                  # Final user media & standalone subtitle destination (Git-ignored)
-├── temp/                       # Temporary task staging directories temp/dl_<id>/ (Git-ignored)
-├── verify_6_fixes.py           # Core regression verification suite (15 tests)
-├── verify_abc.py               # Subtitle embedding and stale VTT verification suite
-├── verify_audit_fixes.py       # Backend audit robustness verification suite (7 tests)
-├── verify_e2e_edge.py          # Microsoft Edge CDP headless browser E2E test
-├── verify_naming_templates.py  # Filename templates & collision suite (20 tests)
-├── verify_notifications.py     # Download & queue notifications suite (9 tests)
-├── verify_temp_cleanup.py      # Temp directory lifecycle & path safety suite (9 tests)
-├── verify_video_quality.py     # Video quality & format resolution suite (14 tests)
-├── .gitignore                  # Root Git ignore rules
-└── README.md                   # Project documentation
+│   ├── src/                      # React components, pages, hooks, and API client
+│   ├── index.html                # HTML entrypoint
+│   ├── package.json              # Frontend dependencies & scripts
+│   ├── tsconfig.json             # TypeScript configuration
+│   └── vite.config.ts            # Vite build configuration
+├── tests/                        # Unit, integration, and E2E verification suites
+│   ├── conftest.py               # Pytest path configuration
+│   ├── test_security.py          # SSRF IP-range & schema migration unit tests
+│   ├── check_api.py              # Live API endpoint smoke check
+│   ├── verify_6_fixes.py         # Core regression verification suite (15 tests)
+│   ├── verify_abc.py             # Subtitle embedding and stale VTT verification suite
+│   ├── verify_audit_fixes.py     # Backend audit robustness verification suite (7 tests)
+│   ├── verify_e2e_edge.py        # Microsoft Edge CDP headless browser E2E test
+│   ├── verify_fireship_subtitles.py # Subtitle edge-case verification suite
+│   ├── verify_naming_templates.py   # Filename templates & collision suite (20 tests)
+│   ├── verify_notifications.py   # Download & queue notifications suite (9 tests)
+│   ├── verify_regression_xztruk.py # Subtitle partial-failure regression test
+│   ├── verify_temp_cleanup.py    # Temp directory lifecycle & path safety suite (9 tests)
+│   └── verify_video_quality.py   # Video quality & format resolution suite (14 tests)
+├── data/                         # Local SQLite database (universal_downloader.db, Git-ignored)
+├── downloads/                    # Final user media & standalone subtitle destination (Git-ignored)
+├── temp/                         # Temporary task staging directories temp/dl_<id>/ (Git-ignored)
+├── requirements.txt              # Pinned Python dependencies
+├── start.bat                     # Windows one-click launcher
+├── start.ps1                     # PowerShell startup & environment check script
+├── .gitignore                    # Root Git ignore rules
+└── README.md                     # Project documentation
 ```
 
 ---
@@ -75,9 +88,9 @@ UniversalDownloader/
    ffprobe -version
    ```
 4. **Python Dependencies**:
-   Install the required Python packages into your environment:
+   Install the pinned Python packages from `requirements.txt`:
    ```powershell
-   python -m pip install flask flask-cors yt-dlp
+   python -m pip install -r requirements.txt
    python -m yt_dlp --version
    ```
 
@@ -228,32 +241,35 @@ Users can configure global or per-download output filename patterns in Settings:
 
 ## Verification & Testing Suites
 
-UniversalDownloader includes comprehensive automated test suites:
+UniversalDownloader includes comprehensive automated test suites under `tests/`:
 
 ```powershell
+# Unit tests (SSRF IP-range validation & schema migration)
+python -m unittest discover -s tests
+
 # 1. Temporary-directory lifecycle & path safety (9 tests)
-python verify_temp_cleanup.py
+python tests/verify_temp_cleanup.py
 
 # 2. Core backend regressions (15 tests)
-python verify_6_fixes.py
+python tests/verify_6_fixes.py
 
 # 3. Backend audit robustness (7 tests)
-python verify_audit_fixes.py
+python tests/verify_audit_fixes.py
 
 # 4. End-to-end subtitle embedding & stale VTT protection (3 tests)
-python verify_abc.py
+python tests/verify_abc.py
 
 # 5. Download & queue notification system (9 tests)
-python verify_notifications.py
+python tests/verify_notifications.py
 
 # 6. Filename templates & collision handling (20 tests)
-python verify_naming_templates.py
+python tests/verify_naming_templates.py
 
 # 7. Video quality selection & format discovery (14 tests)
-python verify_video_quality.py
+python tests/verify_video_quality.py
 
 # 8. Full browser E2E test via Microsoft Edge CDP (16 tests)
-python verify_e2e_edge.py
+python tests/verify_e2e_edge.py
 ```
 
 ---

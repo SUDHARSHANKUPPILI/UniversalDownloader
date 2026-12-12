@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS downloads (
     thumbnail TEXT,
     duration INTEGER,
     uploader TEXT,
-    playlist_id TEXT,
+    playlist_id INTEGER,
     playlist_position INTEGER,
     playlist_total INTEGER,
     output_path TEXT,

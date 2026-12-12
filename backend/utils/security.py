@@ -61,6 +61,28 @@ def validate_url(url: str) -> dict:
     return {"safe": True, "scheme": scheme, "hostname": hostname}
 
 
+_PRIVATE_RANGES = (
+    ipaddress.ip_network("0.0.0.0/8"),       # "This" network / unspecified IPv4
+    ipaddress.ip_network("10.0.0.0/8"),      # Private IPv4
+    ipaddress.ip_network("127.0.0.0/8"),     # IPv4 loopback
+    ipaddress.ip_network("169.254.0.0/16"),  # IPv4 link-local
+    ipaddress.ip_network("172.16.0.0/12"),   # Private IPv4
+    ipaddress.ip_network("192.168.0.0/16"),  # Private IPv4
+    ipaddress.ip_network("::/128"),          # IPv6 unspecified
+    ipaddress.ip_network("::1/128"),         # IPv6 loopback
+    ipaddress.ip_network("fc00::/7"),        # IPv6 unique local
+    ipaddress.ip_network("fe80::/10"),       # IPv6 link-local
+)
+
+
+def _is_private_or_reserved(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    """Return True if addr falls within any private, loopback, link-local, or reserved network."""
+    # Unwrap IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1) so they cannot bypass IPv4 rules
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        addr = addr.ipv4_mapped
+    return any(addr in net for net in _PRIVATE_RANGES)
+
+
 def _reject_hostname(hostname: str) -> dict:
     """Check hostname against private, loopback, link-local, and reserved ranges.
 
@@ -76,17 +98,7 @@ def _reject_hostname(hostname: str) -> dict:
     # If hostname is already an IP address, check it directly
     try:
         addr = ipaddress.ip_address(hostname)
-        _private_ranges = [
-            ipaddress.ip_network("10.0.0.0/8"),
-            ipaddress.ip_network("172.16.0.0/12"),
-            ipaddress.ip_network("192.168.0.0/16"),
-            ipaddress.ip_network("169.254.0.0/16"),
-            ipaddress.ip_network("fe80::/10"),
-            ipaddress.ip_network("fc00::/7"),  # Unique local (IPv6)
-            ipaddress.ip_network("::1/128"),   # IPv6 loopback
-            ipaddress.ip_network("127.0.0.0/8"),  # IPv4 loopback
-        ]
-        if addr in _private_ranges:
+        if _is_private_or_reserved(addr):
             return {
                 "safe": False,
                 "reason": f"Private/reserved IP address: {hostname}",
@@ -104,23 +116,12 @@ def _reject_hostname(hostname: str) -> dict:
         if not results:
             return None  # Resolution failed, allow subprocess to handle error
 
-        _private_ranges = [
-            ipaddress.ip_network("10.0.0.0/8"),
-            ipaddress.ip_network("172.16.0.0/12"),
-            ipaddress.ip_network("192.168.0.0/16"),
-            ipaddress.ip_network("169.254.0.0/16"),
-            ipaddress.ip_network("fe80::/10"),
-            ipaddress.ip_network("fc00::/7"),  # Unique local (IPv6)
-            ipaddress.ip_network("::1/128"),   # IPv6 loopback
-            ipaddress.ip_network("127.0.0.0/8"),  # IPv4 loopback
-        ]
-
         # Check all resolved addresses
         for family, _, _, _, sockaddr in results:
             ip_str = sockaddr[0]  # IP address
             try:
                 addr = ipaddress.ip_address(ip_str)
-                if addr in _private_ranges:
+                if _is_private_or_reserved(addr):
                     return {
                         "safe": False,
                         "reason": f"Resolved to private/reserved IP: {hostname} -> {ip_str}",

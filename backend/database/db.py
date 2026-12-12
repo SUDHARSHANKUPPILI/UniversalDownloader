@@ -42,6 +42,85 @@ def close_db():
         _connections_local.conn = None
 
 
+def _migrate_playlist_id_type(conn):
+    """Migrate downloads.playlist_id from TEXT to INTEGER on existing databases."""
+    cols = conn.execute("PRAGMA table_info(downloads)").fetchall()
+    playlist_col = next((c for c in cols if c["name"] == "playlist_id"), None)
+    if playlist_col is None or (playlist_col["type"] or "").upper() == "INTEGER":
+        return
+
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        conn.executescript(
+            """
+            CREATE TABLE downloads_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                url TEXT NOT NULL,
+                title TEXT NOT NULL,
+                media_type TEXT NOT NULL,
+                quality TEXT,
+                format TEXT,
+                subtitle_languages TEXT,
+                save_location TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'queued',
+                progress REAL NOT NULL DEFAULT 0,
+                total_size INTEGER,
+                downloaded_size INTEGER,
+                speed REAL,
+                eta_seconds INTEGER,
+                thumbnail TEXT,
+                duration INTEGER,
+                uploader TEXT,
+                playlist_id INTEGER,
+                playlist_position INTEGER,
+                playlist_total INTEGER,
+                output_path TEXT,
+                error_message TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                started_at TEXT,
+                completed_at TEXT,
+                retry_count INTEGER NOT NULL DEFAULT 0,
+                max_retries INTEGER NOT NULL DEFAULT 3,
+                source_hash TEXT,
+                file_hash TEXT,
+                metadata_json TEXT,
+                is_duplicate INTEGER NOT NULL DEFAULT 0,
+                FOREIGN KEY (playlist_id) REFERENCES downloads(id)
+            );
+            INSERT INTO downloads_new (
+                id, url, title, media_type, quality, format, subtitle_languages,
+                save_location, status, progress, total_size, downloaded_size,
+                speed, eta_seconds, thumbnail, duration, uploader, playlist_id,
+                playlist_position, playlist_total, output_path, error_message,
+                created_at, updated_at, started_at, completed_at, retry_count,
+                max_retries, source_hash, file_hash, metadata_json, is_duplicate
+            )
+            SELECT
+                id, url, title, media_type, quality, format, subtitle_languages,
+                save_location, status, progress, total_size, downloaded_size,
+                speed, eta_seconds, thumbnail, duration, uploader,
+                CASE
+                    WHEN typeof(playlist_id) = 'integer' THEN playlist_id
+                    WHEN playlist_id GLOB '[0-9]*' AND length(playlist_id) > 0 THEN CAST(playlist_id AS INTEGER)
+                    ELSE NULL
+                END,
+                playlist_position, playlist_total, output_path, error_message,
+                created_at, updated_at, started_at, completed_at, retry_count,
+                max_retries, source_hash, file_hash, metadata_json, is_duplicate
+            FROM downloads;
+            DROP TABLE downloads;
+            ALTER TABLE downloads_new RENAME TO downloads;
+            CREATE INDEX IF NOT EXISTS idx_downloads_status ON downloads(status);
+            CREATE INDEX IF NOT EXISTS idx_downloads_created_at ON downloads(created_at);
+            CREATE INDEX IF NOT EXISTS idx_downloads_playlist_id ON downloads(playlist_id);
+            CREATE INDEX IF NOT EXISTS idx_downloads_source_hash ON downloads(source_hash);
+            """
+        )
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
+
+
 def init_db():
     """Initialize the database schema and seed default settings."""
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -51,6 +130,7 @@ def init_db():
             schema_path = Path(__file__).with_name("schema.sql")
             schema = schema_path.read_text(encoding="utf-8")
             conn.executescript(schema)
+            _migrate_playlist_id_type(conn)
             for key, value in DEFAULT_SETTINGS.items():
                 conn.execute(
                     "INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)",

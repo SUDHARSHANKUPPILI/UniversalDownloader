@@ -17,7 +17,7 @@ import subprocess
 from pathlib import Path
 
 # Add backend to path
-sys.path.insert(0, str(Path(__file__).resolve().parent / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
 from app import app
 from database.db import get_connection, init_db

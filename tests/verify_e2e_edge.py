@@ -29,13 +29,13 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 EDGE_PATH = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-PROFILE_DIR = Path(__file__).resolve().parent / ".edge_test_profile"
+PROFILE_DIR = Path(__file__).resolve().parent.parent / ".edge_test_profile"
 BACKEND_URL = "http://127.0.0.1:5000"
 FRONTEND_URL = "http://localhost:5173"
 TEST_VIDEO_URL = "https://www.youtube.com/watch?v=YQHsXMglC9A"
 
 # Add backend to path for database and ffprobe inspection
-sys.path.insert(0, str(Path(__file__).parent / "backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 from config import FFMPEG_BIN, DOWNLOADS_DIR, TEMP_DIR
 from database.db import get_connection, get_all_settings
 

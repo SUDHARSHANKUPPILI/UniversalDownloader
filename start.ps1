@@ -35,7 +35,7 @@ try {
     }
 } catch {
     Write-Host "  [!] ERROR: Python module 'yt_dlp' is not installed or failed to execute." -ForegroundColor Red
-    Write-Host "      Install it via: python -m pip install yt-dlp" -ForegroundColor Yellow
+    Write-Host "      Install dependencies via: python -m pip install -r requirements.txt" -ForegroundColor Yellow
     exit 1
 }
 
