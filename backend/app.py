@@ -68,6 +68,11 @@ def create_app(start_workers: bool = True) -> Flask:
     def health():
         return jsonify({"status": "ok", "service": "UniversalDownloader"})
 
+    @app.route("/api/", defaults={"path": ""})
+    @app.route("/api/<path:path>")
+    def api_not_found(path):
+        return jsonify({"error": "Not found"}), 404
+
     if FRONTEND_BUILD_DIR.exists():
         @app.route("/", defaults={"path": ""})
         @app.route("/<path:path>")

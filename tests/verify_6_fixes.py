@@ -250,7 +250,8 @@ def run_tests():
 
     # Real FFmpeg remux test with Spanish ('es' -> 'spa') subtitle
     ffmpeg_tag_ok = False
-    if FFMPEG_BIN:
+    ffmpeg_available = bool(FFMPEG_BIN and (shutil.which(FFMPEG_BIN) or Path(FFMPEG_BIN).is_file()))
+    if ffmpeg_available:
         test_dir = DOWNLOADS_DIR / "fix6_test"
         test_dir.mkdir(exist_ok=True)
         test_mp4 = test_dir / "test_video.mp4"
@@ -270,7 +271,7 @@ def run_tests():
             download_service._embed_subtitle(8888, test_mp4, test_vtt, test_dir, language="es")
 
             # Probe with ffprobe
-            ffprobe_bin = str(Path(FFMPEG_BIN).with_name("ffprobe.exe")) if FFMPEG_BIN else "ffprobe"
+            ffprobe_bin = shutil.which("ffprobe") or str(Path(FFMPEG_BIN).with_name("ffprobe"))
             probe_cmd = [
                 ffprobe_bin, "-v", "quiet", "-print_format", "json",
                 "-show_streams", str(test_mp4)
@@ -290,6 +291,8 @@ def run_tests():
             record("FIX6-FFMPEG", "FFmpeg remux test execution", False, str(e))
         finally:
             shutil.rmtree(test_dir, ignore_errors=True)
+    else:
+        record("FIX6-FFMPEG", "FFmpeg remux test execution", True, "skipped (ffmpeg not installed)")
 
     # -------------------------------------------------------------
     # FIX 2: Standalone Subtitle File Handling
