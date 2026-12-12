@@ -41,6 +41,7 @@ yarn-error.log*
 .edge_test_profile/
 qa_screenshots/
 *.png
+!docs/screenshots/*.png
 
 # IDE
 .idea/
