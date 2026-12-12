@@ -24,17 +24,21 @@ try {
     exit 1
 }
 
-# 2. Check yt-dlp Python package (AppLocker-safe invocation via python -m yt_dlp)
-Write-Host "[2/4] Checking yt-dlp module..." -ForegroundColor Yellow
+# 2. Check Python dependencies from requirements.txt (AppLocker-safe yt-dlp via python -m yt_dlp)
+Write-Host "[2/4] Checking Python dependencies (requirements.txt)..." -ForegroundColor Yellow
 try {
+    & python -c "import flask, flask_cors, yt_dlp" 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "One or more required Python packages are missing"
+    }
     $ytdlpVersion = & python -m yt_dlp --version 2>&1
     if ($LASTEXITCODE -eq 0) {
-        Write-Host "  -> yt-dlp OK: version $ytdlpVersion" -ForegroundColor Green
+        Write-Host "  -> Python dependencies OK (yt-dlp $ytdlpVersion)" -ForegroundColor Green
     } else {
         throw "yt-dlp returned exit code $LASTEXITCODE"
     }
 } catch {
-    Write-Host "  [!] ERROR: Python module 'yt_dlp' is not installed or failed to execute." -ForegroundColor Red
+    Write-Host "  [!] ERROR: Required Python packages from requirements.txt are missing or failed to load." -ForegroundColor Red
     Write-Host "      Install dependencies via: python -m pip install -r requirements.txt" -ForegroundColor Yellow
     exit 1
 }

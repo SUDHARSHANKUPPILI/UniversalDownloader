@@ -1,5 +1,7 @@
 # UniversalDownloader
 
+[![CI](https://github.com/SUDHARSHANKUPPILI/UniversalDownloader/actions/workflows/ci.yml/badge.svg)](https://github.com/SUDHARSHANKUPPILI/UniversalDownloader/actions/workflows/ci.yml)
+
 UniversalDownloader is a modern web-based media and subtitle downloading application powered by yt-dlp and FFmpeg, featuring an interactive React + TypeScript user interface and a robust Python Flask backend.
 
 ---
@@ -18,6 +20,9 @@ UniversalDownloader is a modern web-based media and subtitle downloading applica
 
 ```text
 UniversalDownloader/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                # GitHub Actions CI (backend pytest & frontend lint/build)
 ├── backend/
 │   ├── app.py                    # Flask entrypoint & SPA static asset server
 │   ├── config.py                 # Application configuration & directory constants
@@ -51,15 +56,14 @@ UniversalDownloader/
 │   ├── verify_abc.py             # Subtitle embedding and stale VTT verification suite
 │   ├── verify_audit_fixes.py     # Backend audit robustness verification suite (7 tests)
 │   ├── verify_e2e_edge.py        # Microsoft Edge CDP headless browser E2E test
-│   ├── verify_fireship_subtitles.py # Subtitle edge-case verification suite
-│   ├── verify_naming_templates.py   # Filename templates & collision suite (20 tests)
+│   ├── verify_naming_templates.py # Filename templates & collision suite (20 tests)
 │   ├── verify_notifications.py   # Download & queue notifications suite (9 tests)
-│   ├── verify_regression_xztruk.py # Subtitle partial-failure regression test
 │   ├── verify_temp_cleanup.py    # Temp directory lifecycle & path safety suite (9 tests)
 │   └── verify_video_quality.py   # Video quality & format resolution suite (14 tests)
 ├── data/                         # Local SQLite database (universal_downloader.db, Git-ignored)
 ├── downloads/                    # Final user media & standalone subtitle destination (Git-ignored)
 ├── temp/                         # Temporary task staging directories temp/dl_<id>/ (Git-ignored)
+├── pytest.ini                    # Pytest test discovery configuration
 ├── requirements.txt              # Pinned Python dependencies
 ├── start.bat                     # Windows one-click launcher
 ├── start.ps1                     # PowerShell startup & environment check script
@@ -244,7 +248,10 @@ Users can configure global or per-download output filename patterns in Settings:
 UniversalDownloader includes comprehensive automated test suites under `tests/`:
 
 ```powershell
-# Unit tests (SSRF IP-range validation & schema migration)
+# Unit tests via pytest (SSRF IP-range validation & schema migration)
+python -m pytest -k "not e2e" -v
+
+# Or via unittest
 python -m unittest discover -s tests
 
 # 1. Temporary-directory lifecycle & path safety (9 tests)
