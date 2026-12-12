@@ -41,6 +41,16 @@ def record(test_id, name, passed, detail=""):
 
 def run_tests():
     init_db()
+    from database.db import save_settings, get_all_settings
+    orig_auto_organize = get_all_settings().get("auto_organize", "false")
+    save_settings({"auto_organize": "false"})
+    try:
+        return _run_temp_cleanup_tests()
+    finally:
+        save_settings({"auto_organize": orig_auto_organize})
+
+
+def _run_temp_cleanup_tests():
     print("\n" + "=" * 65)
     print("VERIFYING TEMPORARY-DIRECTORY LIFECYCLE CLEANUP SYSTEM (9 TESTS)")
     print("=" * 65 + "\n")

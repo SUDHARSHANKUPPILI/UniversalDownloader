@@ -55,6 +55,19 @@ class TestSSRFValidation(unittest.TestCase):
             res = validate_url(url)
             self.assertFalse(res["safe"], f"Expected rejection for {url}, got {res}")
 
+    def test_rejects_cgnat_multicast_and_non_global_ranges(self):
+        for url in [
+            "http://100.64.0.1/",
+            "http://100.127.255.254/",
+            "http://224.0.0.1/",
+            "http://239.255.255.250/",
+            "http://[ff02::1]/",
+            "http://192.0.2.1/",
+            "http://[2001:db8::1]/",
+        ]:
+            res = validate_url(url)
+            self.assertFalse(res["safe"], f"Expected non-global rejection for {url}, got {res}")
+
     def test_rejects_dns_resolved_private_ipv4_and_ipv6(self):
         cases = [
             ("http://internal.test/video", [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 0))]),

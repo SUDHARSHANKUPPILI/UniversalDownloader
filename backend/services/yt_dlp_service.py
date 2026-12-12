@@ -265,6 +265,8 @@ def spawn_download_process(
     limit_rate: str | None = None,
     embed_subtitles: bool = True,
     skip_subtitles: bool = False,
+    embed_metadata: bool = True,
+    embed_thumbnail: bool = True,
 ) -> subprocess.Popen:
     """Spawn a yt-dlp download process.
 
@@ -292,6 +294,8 @@ def spawn_download_process(
         limit_rate=limit_rate,
         embed_subtitles=embed_subtitles,
         skip_subtitles=skip_subtitles,
+        embed_metadata=embed_metadata,
+        embed_thumbnail=embed_thumbnail,
     )
 
     proc = subprocess.Popen(
@@ -312,7 +316,6 @@ def spawn_download_process(
 def terminate_process_tree(process: subprocess.Popen) -> dict:
     """Terminate a process and all its children (Windows-safe)."""
     import signal
-    import psutil
 
     killed = False
     reason = ""

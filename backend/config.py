@@ -52,7 +52,7 @@ DEFAULT_SETTINGS = {
     "default_format": "bestvideo+bestaudio",
     "subtitle_languages": "en",
     "auto_embed_subtitles": "true",
-    "auto_organize": "true",
+    "auto_organize": "false",
     "duplicate_detection": "true",
     "bandwidth_limit": str(DEFAULT_BANDWIDTH_LIMIT),
     "save_location": str(DOWNLOADS_DIR),

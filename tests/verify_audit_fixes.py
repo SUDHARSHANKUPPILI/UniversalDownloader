@@ -17,7 +17,8 @@ from pathlib import Path
 # Add backend to path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 
-from app import app
+from app import create_app
+app = create_app(start_workers=False)
 from database.db import get_connection, save_settings, get_all_settings, init_db
 from services.download_service import DownloadService
 

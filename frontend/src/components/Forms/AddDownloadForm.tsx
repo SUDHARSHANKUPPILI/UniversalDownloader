@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Plus, Loader2 } from 'lucide-react'
 import { api } from '../../services/api'
 import { useNotifications } from '../hooks/useNotifications'
@@ -15,12 +15,44 @@ export default function AddDownloadForm({ open, onClose, onSuccess }: AddDownloa
   const [quality, setQuality] = useState('best')
   const [format, setFormat] = useState('bestvideo+bestaudio')
   const [subtitleLanguages, setSubtitleLanguages] = useState('')
+  const [saveLocation, setSaveLocation] = useState('')
+  const [defaults, setDefaults] = useState({
+    quality: 'best',
+    format: 'bestvideo+bestaudio',
+    subtitleLanguages: '',
+    saveLocation: '',
+  })
   const [useCustomTemplate, setUseCustomTemplate] = useState(false)
   const [customTemplate, setCustomTemplate] = useState('{uploader} - {title}.{ext}')
   const [analyzing, setAnalyzing] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [analysis, setAnalysis] = useState<null | { valid: boolean; title?: string; uploader?: string; duration?: number; thumbnail?: string; is_playlist?: boolean; playlist_count?: number; error?: string }>(null)
   const { notify } = useNotifications()
+
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const res = await api.getSettings()
+        if (cancelled) return
+        const nextDefaults = {
+          quality: res.default_quality || 'best',
+          format: res.default_format || 'bestvideo+bestaudio',
+          subtitleLanguages: res.subtitle_languages ?? '',
+          saveLocation: res.save_location || '',
+        }
+        setDefaults(nextDefaults)
+        setQuality(nextDefaults.quality)
+        setFormat(nextDefaults.format)
+        setSubtitleLanguages(nextDefaults.subtitleLanguages)
+        setSaveLocation(nextDefaults.saveLocation)
+      } catch {
+        // Keep current defaults if settings fetch fails
+      }
+    })()
+    return () => { cancelled = true }
+  }, [open])
 
   const getTemplatePreview = (template: string) => {
     const title = analysis?.title || 'Video Title'
@@ -73,13 +105,17 @@ export default function AddDownloadForm({ open, onClose, onSuccess }: AddDownloa
         subtitle_languages: subtitleLanguages.trim()
           ? subtitleLanguages.split(',').map(s => s.trim()).filter(Boolean)
           : undefined,
+        save_location: saveLocation.trim() || undefined,
         filename_template: useCustomTemplate && customTemplate.trim() ? customTemplate.trim() : undefined,
       })
       if (result.success) {
         notify(`Added: ${result.title}`)
         setUrl('')
         setAnalysis(null)
-        setSubtitleLanguages('')
+        setQuality(defaults.quality)
+        setFormat(defaults.format)
+        setSubtitleLanguages(defaults.subtitleLanguages)
+        setSaveLocation(defaults.saveLocation)
         setUseCustomTemplate(false)
         onClose()
         onSuccess()
@@ -233,6 +269,18 @@ export default function AddDownloadForm({ open, onClose, onSuccess }: AddDownloa
             value={subtitleLanguages}
             onChange={(e) => setSubtitleLanguages(e.target.value)}
             placeholder="en,es,fr (comma-separated)"
+            className="input"
+            disabled={submitting}
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-1.5">Save Location</label>
+          <input
+            type="text"
+            value={saveLocation}
+            onChange={(e) => setSaveLocation(e.target.value)}
+            placeholder="Default downloads directory"
             className="input"
             disabled={submitting}
           />

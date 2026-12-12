@@ -1,5 +1,6 @@
 """REST API routes for UniversalDownloader."""
 from flask import request, jsonify, Blueprint
+from config import MAX_CONCURRENCY
 from database.db import get_db, save_settings, get_all_settings
 from services.download_service import download_service
 from utils.files import get_download_size, compute_file_hash, safe_delete, safe_move
@@ -246,8 +247,8 @@ def update_settings():
     if "max_concurrency" in data:
         try:
             value = int(data["max_concurrency"])
-            if value < 1 or value > 16:
-                return jsonify({"error": "Max concurrency must be between 1 and 16"}), 400
+            if value < 1 or value > MAX_CONCURRENCY:
+                return jsonify({"error": f"Max concurrency must be between 1 and {MAX_CONCURRENCY}"}), 400
             data["max_concurrency"] = str(value)
         except ValueError:
             return jsonify({"error": "Max concurrency must be an integer"}), 400

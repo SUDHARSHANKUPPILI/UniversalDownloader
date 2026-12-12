@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 from typing import Dict, List, Optional
 
-from config import DOWNLOADS_DIR, TEMP_DIR
+from config import DEFAULT_SETTINGS, DOWNLOADS_DIR, TEMP_DIR
 from database.db import get_connection, transaction
 from services.queue_manager import QueueManager
 from services.subtitle_service import (
@@ -27,7 +27,7 @@ from services.yt_dlp_service import (
     analyze_url as yt_dlp_analyze_url,
     terminate_process_tree,
 )
-from utils.files import cleanup_task_temp_dir, compute_file_hash, get_file_type
+from utils.files import cleanup_task_temp_dir, compute_file_hash, get_file_type, organize_file
 from utils.security import validate_save_path, validate_url
 from utils.template import render_filename, resolve_unique_filename
 
@@ -145,7 +145,19 @@ class DownloadService:
         is_audio_only = quality == "audio" or ("audio" in format_str.lower() and "video" not in format_str.lower())
         media_type = "playlist" if is_playlist else ("audio" if is_audio_only else "video")
 
-        save_location = save_location or str(DOWNLOADS_DIR)
+        conn = get_connection()
+        setting_rows = conn.execute("SELECT key, value FROM settings").fetchall()
+        conn.close()
+        settings = dict(DEFAULT_SETTINGS)
+        for row in setting_rows:
+            settings[row["key"]] = row["value"]
+
+        if save_location is None:
+            candidate_save = settings.get("save_location") or str(DOWNLOADS_DIR)
+            if validate_save_path(candidate_save)["safe"]:
+                save_location = candidate_save
+            else:
+                save_location = str(DOWNLOADS_DIR)
         path_validation = validate_save_path(save_location)
         if not path_validation["safe"]:
             try:
@@ -171,23 +183,33 @@ class DownloadService:
         else:
             sub_langs_db = None
 
+        duplicate_detection_enabled = str(settings.get("duplicate_detection", "true")).lower() == "true"
+        retry_enabled = str(settings.get("retry_enabled", "true")).lower() == "true"
+        try:
+            configured_retries = max(0, int(settings.get("max_retries", "3")))
+        except (TypeError, ValueError):
+            configured_retries = 3
+        max_retries_val = configured_retries if retry_enabled else 0
+
         with transaction() as conn:
-            existing = conn.execute(
-                "SELECT id FROM downloads WHERE source_hash = ? AND status = 'completed'",
-                (source_hash,),
-            ).fetchone()
-            is_duplicate = existing is not None
+            is_duplicate = False
+            if duplicate_detection_enabled:
+                existing = conn.execute(
+                    "SELECT id FROM downloads WHERE source_hash = ? AND status = 'completed'",
+                    (source_hash,),
+                ).fetchone()
+                is_duplicate = existing is not None
 
             cursor = conn.execute(
                 """
                 INSERT INTO downloads
                 (url, title, media_type, quality, format, subtitle_languages, save_location,
-                 status, source_hash, is_duplicate, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+                 status, max_retries, source_hash, is_duplicate, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
                 """,
                 (
                     url, title, media_type, quality, format_str,
-                    sub_langs_db, save_location, source_hash, int(is_duplicate),
+                    sub_langs_db, save_location, max_retries_val, source_hash, int(is_duplicate),
                 ),
             )
             download_id = cursor.lastrowid
@@ -331,13 +353,14 @@ class DownloadService:
     def _mark_completed(self, download_id: int):
         """Mark download as completed and handle post-download file moves and subtitles."""
         conn = get_connection()
-        embed_subs_row = conn.execute(
-            "SELECT value FROM settings WHERE key = 'auto_embed_subtitles'"
-        ).fetchone()
+        setting_rows = conn.execute(
+            "SELECT key, value FROM settings WHERE key IN ('auto_embed_subtitles', 'auto_organize', 'duplicate_detection')"
+        ).fetchall()
         conn.close()
-        auto_embed_subtitles: bool = (
-            embed_subs_row["value"].lower() == "true" if embed_subs_row else True
-        )
+        snap = {r["key"]: r["value"] for r in setting_rows}
+        auto_embed_subtitles: bool = snap.get("auto_embed_subtitles", "true").lower() == "true"
+        auto_organize: bool = snap.get("auto_organize", "false").lower() == "true"
+        duplicate_detection: bool = snap.get("duplicate_detection", "true").lower() == "true"
 
         download = self.get_download_by_id(download_id)
         if not download:
@@ -422,6 +445,13 @@ class DownloadService:
                 file_record_path = str(f)
                 moved_to = f
 
+            if auto_organize and moved_to.exists():
+                org = organize_file(str(moved_to))
+                if org.get("success") and org.get("destination"):
+                    moved_to = Path(org["destination"])
+                    dest_path = moved_to
+                    file_record_path = str(moved_to)
+
             if final_video_file is None and moved_to.suffix.lower() in video_extensions and moved_to.exists():
                 final_video_file = moved_to
 
@@ -435,7 +465,7 @@ class DownloadService:
                 (file_record_path, file_size, file_size, file_hash, download_id),
             )
 
-            if download["is_duplicate"] and file_hash:
+            if duplicate_detection and download["is_duplicate"] and file_hash:
                 existing = conn.execute(
                     "SELECT id FROM files WHERE file_hash = ? AND download_id != ?",
                     (file_hash, download_id),

@@ -186,7 +186,7 @@ export default function SettingsPage() {
             <input
               type="number"
               min="1"
-              max="16"
+              max="6"
               value={settings?.max_concurrency ?? ''}
               onChange={(e) => set('max_concurrency', e.target.value)}
               className="input w-24 text-center"

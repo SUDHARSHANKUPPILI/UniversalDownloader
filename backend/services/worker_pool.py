@@ -149,9 +149,15 @@ class WorkerPool:
         )
 
         conn = get_connection()
-        bw_row = conn.execute("SELECT value FROM settings WHERE key = 'bandwidth_limit'").fetchone()
+        rows = conn.execute(
+            "SELECT key, value FROM settings WHERE key IN ('bandwidth_limit', 'embed_metadata', 'embed_thumbnail')"
+        ).fetchall()
         conn.close()
-        limit_rate = bw_row["value"] if bw_row and bw_row["value"] not in ("0", "", None) else None
+        cfg = {r["key"]: r["value"] for r in rows}
+        bw_val = cfg.get("bandwidth_limit")
+        limit_rate = bw_val if bw_val not in ("0", "", None) else None
+        embed_metadata = cfg.get("embed_metadata", "true").lower() == "true"
+        embed_thumbnail = cfg.get("embed_thumbnail", "true").lower() == "true"
 
         proc = spawn_download_process(
             url=url,
@@ -163,6 +169,8 @@ class WorkerPool:
             limit_rate=limit_rate,
             embed_subtitles=False,
             skip_subtitles=True,
+            embed_metadata=embed_metadata,
+            embed_thumbnail=embed_thumbnail,
         )
 
         progress_thread = threading.Thread(

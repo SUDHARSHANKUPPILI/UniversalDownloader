@@ -77,10 +77,24 @@ _PRIVATE_RANGES = (
 
 def _is_private_or_reserved(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     """Return True if addr falls within any private, loopback, link-local, or reserved network."""
-    # Unwrap IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1) so they cannot bypass IPv4 rules
+    # Check both raw address and unwrapped IPv4-mapped IPv6 address (e.g. ::ffff:127.0.0.1)
+    candidates = [addr]
     if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
-        addr = addr.ipv4_mapped
-    return any(addr in net for net in _PRIVATE_RANGES)
+        candidates.append(addr.ipv4_mapped)
+
+    for candidate in candidates:
+        if (
+            candidate.is_private
+            or candidate.is_loopback
+            or candidate.is_link_local
+            or candidate.is_multicast
+            or candidate.is_reserved
+            or candidate.is_unspecified
+            or not candidate.is_global
+            or any(candidate in net for net in _PRIVATE_RANGES)
+        ):
+            return True
+    return False
 
 
 def _reject_hostname(hostname: str) -> dict:
